@@ -1,21 +1,12 @@
-from functions.get_file_content import get_file_content
+from functions.run_python import run_python_file
 
-def run_tests():
-    print('get_file_content("calculator", "main.py"):\n')
-    print(get_file_content("calculator", "main.py"))
-    print("\n" + "-"*80 + "\n")
+print(run_python_file("calculator", "main.py"))
+print("=" * 50)
+print(run_python_file("calculator", "main.py", ["3 + 5"]))
+print("=" * 50)
+print(run_python_file("calculator", "tests.py"))
+print("=" * 50)
+print(run_python_file("calculator", "../main.py"))  # Should return security error
+print("=" * 50)
+print(run_python_file("calculator", "nonexistent.py"))  # Should return not found error
 
-    print('get_file_content("calculator", "pkg/calculator.py"):\n')
-    print(get_file_content("calculator", "pkg/calculator.py"))
-    print("\n" + "-"*80 + "\n")
-
-    print('get_file_content("calculator", "/bin/cat"):\n')
-    print(get_file_content("calculator", "/bin/cat"))
-    print("\n" + "-"*80 + "\n")
-
-    print('get_file_content("calculator", "pkg/does_not_exist.py"):\n')
-    print(get_file_content("calculator", "pkg/does_not_exist.py"))
-    print("\n" + "-"*80 + "\n")
-
-if __name__ == "__main__":
-    run_tests()
