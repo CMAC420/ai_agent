@@ -7,6 +7,7 @@ from functions.get_files_info import schema_get_files_info
 from functions.get_file_content import schema_get_file_content
 from functions.run_python import schema_run_python_file
 from functions.write_file import schema_write_file
+from functions_router import call_function
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -50,24 +51,44 @@ def main():
     types.Content(role="user", parts=[types.Part(text=prompt)]),
     ]
 
-    response = client.models.generate_content(model='gemini-2.0-flash-001', contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt))
+    max_iterations = 20
+    for i in range(max_iterations):
+        if verbose:
+            print(f"\n--- Iteration {i+1} ---")
+
+        try:
+            response = client.models.generate_content(model='gemini-2.0-flash-001', contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt))
     
-    function_calls = response.function_calls
+            for candidate in response.candidates:
+                if candidate.content:
+                    messages.append(candidate.content)
 
-    if function_calls:
-        for function_call_part in function_calls:
-            print(f"Calling function: {function_call_part.name}({function_call_part.args})")
+            function_calls = response.function_calls
+            if function_calls:
+                for function_call_part in function_calls:
+                    tool_response = call_function(function_call_part, verbose=verbose)
+                    messages.append(tool_response)
 
-            if function_call_part.name == "get_files_info":
-                from functions.get_files_info import get_files_info
-                args = function_call_part.args
-                directory = args.get("directory", ".")
-                working_directory = os.getcwd()
-                result = get_files_info(working_directory, directory)
-                print("Function result:")
-                print(result)
+                    if verbose:
+                        try:
+                            result = tool_response.parts[0].function_response.response
+                            print(f"->{result}")
+                        except Exception as e:
+                            print(f"Error accessing function response: {e}")
+
+            else:
+                if response.text:
+                    print("\nFinal response:\n")
+                    print(response.text)
+                    break
+
+        except Exception as e:
+            print(f"Error during iteration {i+1}: {e}")
+            break
     else:
-        print(response.text)
+        print("Max iterations reached without a final response.")
+
+   
 
     if verbose:
         prompt_tokens = response.usage_metadata.prompt_token_count
